@@ -36,6 +36,7 @@ const ESTIMATE_REPLY = JSON.stringify({
   kcalLow: 520,
   kcalHigh: 720,
   protein: 30,
+  groups: ['grain', 'veg', 'pizza'],
   confidence: 'medium',
 })
 
@@ -192,6 +193,12 @@ try {
   check('the estimate keeps the confirmed-only contract',
     estimated.body.estimate?.kcal === 620 && estimated.body.privacy.includes('不会写入饮食记录'),
     estimated.body)
+  check('the photo estimate tags the food groups',
+    Array.isArray(estimated.body.estimate?.groups)
+    && estimated.body.estimate.groups.join(',') === 'grain,veg',
+    estimated.body.estimate?.groups)
+  check('an unknown group code from the model is dropped, not fatal',
+    !estimated.body.estimate.groups.includes('pizza'), estimated.body.estimate?.groups)
 
   const recordCount = await (async () => {
     try {

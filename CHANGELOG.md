@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.6.3 — 2026-11-27
+
+- **Reverted the logo placement** — the logo plate on the settlement cards and the logo in the panel header looked wrong, so both are rolled back: cards keep the low-contrast「杭州自衍智能科技有限公司」corner wordmark, the panel header is text-only again, and the `/api/dsh-health/logo` route plus the generated logo assets were removed.
+- **Cards stay dependency-free** — pure self-contained SVG again (no embedded binary), so the earlier safety guard is restored: no `<image>`, no `href`/`src`, no external URL.
+
+## 1.6.2 — 2026-11-27 (reverted by 1.6.3)
+
+- Logo artwork on the settlement cards and in the panel header. Reverted: the plate treatment did not look right against the dark card.
+
+## 1.6.1 — 2026-11-27
+
+- **One line of diet advice** — 今日饮食 keeps 热量 / 蛋白 / 餐数 and adds a single sentence: a keep-logging prompt when breakfast, lunch or dinner is missing, otherwise one guideline-based hint. The per-group scoreboard and checklist are gone.
+- **Food groups are auto-detected from the meal photo** — the vision estimate now tags which of the seven 中国居民膳食指南（2022）groups the meal contains, shows them in the confirmation block, and saves them only when the user saves. Manual group ticking was removed.
+- **Undetected groups still get a hint** — no photo, or no group detected, yields a plain public-reference line (蔬菜 300–500 g / 奶 300–500 g), never a recipe, supplement or calorie target.
+- **One implementation** — `health_diet_review` returns the same sentence plus a structured coverage count; reference ranges exist only in `lib/diet.js`.
+
+## 1.5.1 — 2026-11-27
+
+- **Direct share through a service call** — the settlement panel (日报 / 周报 / 赛季 or 复查周期) gains a **直接分享** action. It asks the Host for a link-preview payload built from the same privacy-filtered card the user is previewing, then opens the share surface the current environment actually has: a 公众号 JS-SDK card inside WeChat (after the Host signs `wx.config`), `navigator.share` elsewhere, and the clipboard last. No auto-publish, and no message claims a message was delivered — WeChat exposes no server API that posts to a friend on the user's behalf.
+- **Credential-gated and honest** — without `DSH_HEALTH_WECHAT_APPID` / `DSH_HEALTH_WECHAT_SECRET` (or a local `wechat-share.json`) the mode is `sandbox`, `signature` is `null`, and the panel says so before falling back. `access_token` and `jsapi_ticket` are cached until expiry, and the secret never travels back to the browser.
+- **Unchanged local paths** — PNG download, SVG fallback, caption copy and system *file* sharing behave exactly as before; direct share adds a link-card path instead of replacing them.
+- **Header version comes from the manifest** — the panel header used to print a hardcoded「1.3 预览」while running 1.5. The Host now reports the version it actually loaded (`/overview` → `version`) and the badge renders it, falling back to a bare「预览」when the manifest cannot be read.
+
 ## 1.4.1 — 2026-11-18
 
 - **Member-aware key metrics in the quick card** — click Little Muscle King to see the current member's latest key values without opening the panel: weight / body fat / skeletal muscle / waist for a lean-muscle member, or a 7-day blood-pressure average plus fasting glucose / waist / triglycerides / HDL-C for a metabolic member. Values and reference bands only; never a diagnosis.
@@ -14,7 +37,9 @@
   disclaimer, the provider/model label, and one question summary at the end.
   Nothing is written; a prescription is refused and a PDF gets a
   screenshot/photo instruction. The report-model preference is stored
-  separately from the meal-estimate model.
+  separately from the meal-estimate model. Report calls disable model reasoning
+  when the route supports it, raise the output budget, validate the image
+  modality before sending, and report a specific empty-response reason.
 - **Body-composition statement** — added a quick entry button, column headers,
   derived BMI on read (including records saved before the height was known and
   recomputation after a height correction), no fake `0` delta for a single

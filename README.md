@@ -5,7 +5,7 @@ Local-only family health records and two management goals for DeepSeek Harness.
 [![DSH plugin](https://img.shields.io/badge/DSH-plugin-0B0D12?style=flat-square)](https://github.com/topics/dsh-plugin)
 [![license](https://img.shields.io/badge/license-MIT-D7FF3F?style=flat-square)](LICENSE)
 [![dsh](https://img.shields.io/badge/dsh-%3E%3D0.2.2--rc.1-0B0D12?style=flat-square)](package.json)
-[![release v1.4.1](https://img.shields.io/badge/release-v1.4.1-D7FF3F?style=flat-square)](https://github.com/hebin-cl/dsh-health-management/releases)
+[![release v1.5.0](https://img.shields.io/badge/release-v1.5.0-D7FF3F?style=flat-square)](https://github.com/hebin-cl/dsh-health-management/releases)
 [![npm](https://img.shields.io/npm/v/dsh-health-management?style=flat-square&color=D7FF3F)](https://www.npmjs.com/package/dsh-health-management)
 
 <p align="center"><img src="https://raw.githubusercontent.com/hebin-cl/dsh-health-management/main/assets/readme-cover.png" alt="Health Management for DeepSeek Harness cover" width="100%"></p>
@@ -30,6 +30,31 @@ Requires DeepSeek Harness `>=0.2.2-rc.1 <0.3.0` and Node 22+; refresh the Web UI
 Lean Account overview: four behaviour accounts, the weekly ledger and the body-composition statement.
 
 > Records and descriptive statistics only; no diagnosis, treatment, medication, training-plan, recipe or supplement advice; reference ranges are population references, not personal targets.
+
+## What's new in 1.6.3
+
+- **Brand mark stays as the wordmark** — the logo-plate experiment in the card footer and the panel header was reverted: the settlement cards keep the plain「杭州自衍智能科技有限公司」corner mark and the panel header stays text-only. Cards remain self-contained (no embedded binary), and the `/api/dsh-health/logo` route was removed.
+
+## What's new in 1.6.1
+
+- **One sentence of diet advice** — the 今日饮食 card keeps the numbers it already showed (热量 / 蛋白 / 餐数) and adds exactly one line: a logging prompt when breakfast, lunch or dinner is missing, otherwise a single guideline-based hint. No scoreboard, no checklist.
+- **Groups come from the photo, not from you** — the meal-photo estimate now also tags which of the seven 中国居民膳食指南（2022）groups the meal contains. The tags appear in the estimate block you already confirm, and are saved with the meal only after you save. Nothing is typed by hand.
+- **When nothing was detected** — if there is no photo, or the estimate found no group, the one line becomes a plain guideline hint (e.g. the 蔬菜 300–500 g and 奶 300–500 g public references), still without a recipe, a supplement or a calorie target.
+- **Agent parity** — `health_diet_review` returns the same hint plus the structured coverage count, so the panel, the tool and the tests share one implementation in `lib/diet.js`.
+
+## What's new in 1.5.1
+
+- **Direct share through a service call** — a new **直接分享 / Direct share** action on the settlement panel asks the Host for a link-preview payload built from the *same* privacy-filtered card the user is looking at, then opens whichever share surface the environment really has: the 公众号 JS-SDK card inside WeChat (after `wx.config` is signed by the Host), `navigator.share` elsewhere, and the clipboard as the last resort. Nothing is auto-published and no result claims a message was delivered: WeChat has no server API that posts to a friend for the user.
+- **Credential-gated, honest fallback** — without 公众号 credentials the mode is `sandbox` and no signature is ever produced; the panel says so and falls back instead of pretending. Credentials come from `DSH_HEALTH_WECHAT_APPID` / `DSH_HEALTH_WECHAT_SECRET` (or the local `wechat-share.json`), the secret never returns to the browser, and `access_token` / `jsapi_ticket` are cached until they expire.
+- **Local PNG / Web Share kept** — download PNG, SVG fallback, caption copy and system *file* sharing are unchanged; direct share adds the link-card path rather than replacing them.
+
+## What's new in 1.5.0
+
+- **Daily, weekly and season/cycle settlement images** — reuse the existing behaviour accounts, seven-day ledger and 12-week review data; render local SVG artwork and export PNG in 3:4 (1080×1440) or 9:16 (1080×1920). Every image carries a low-contrast “杭州自衍智能科技有限公司” mark in the lower-right content corner.
+- **Body-composition trends** — lean-muscle season settlement shows body-fat, BMI, weight, skeletal muscle and waist baseline/latest values with per-metric mini trend lines (orange baseline, green latest). Observation only, never scored; the section can be turned off.
+- **Privacy by default** — real member names never enter the image or caption. Alias, daily behaviour values and sensitive indicator observations are controlled separately. Lean-muscle season settlement shows body-fat, BMI and other baseline-to-latest comparisons by default for cycle context, and the user can turn them off before export; the caption follows the same choices as the image.
+- **User-initiated sharing** — preview, regenerate, download PNG, fall back to SVG, copy a caption, use system file sharing when the browser supports it, or **direct share** a link card built by the Host. WeChat Moments and Douyin still use an explicit save-then-publish flow; nothing is auto-published and a desktop download is not described as a phone-gallery save.
+- **One shared panel** — the top-bar Share action, weekly review and existing season share entry all open the same settlement workflow.
 
 ## What's new in 1.4.1
 

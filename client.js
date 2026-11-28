@@ -62,6 +62,21 @@ window.__ModuleLoader__.load({
       { code: 'snack', name: '加餐' },
     ]
 
+    /**
+     * Display labels for the seven food groups a photo estimate can tag. The
+     * user never picks groups by hand: the estimate proposes them, the panel
+     * shows them in the confirmation block, and saving sends what was shown.
+     */
+    const DIET_GROUP_LABELS = {
+      grain: '谷薯',
+      veg: '蔬菜',
+      fruit: '水果',
+      animal: '鱼禽肉蛋',
+      dairy: '奶类',
+      soy_nut: '豆坚果',
+      oil_salt: '油盐',
+    }
+
     /** Default meal type from the clock: only a convenience, the user can change it. */
     function inferMealType(date = new Date()) {
       const hour = date.getHours()
@@ -1062,6 +1077,39 @@ window.__ModuleLoader__.load({
   background:var(--dsw-alias-bg-layer-2); max-height:180px; overflow:auto;
   font-variant-numeric:tabular-nums; }
 
+/* Settlement artwork is generated locally and previewed before any export. */
+.dshh-settlement-layout { display:grid; grid-template-columns:minmax(230px,.9fr) minmax(250px,1fr);
+  gap:18px; align-items:start; margin-top:12px; }
+.dshh-settlement-preview { display:flex; justify-content:center; align-items:center; min-height:280px;
+  padding:12px; border:1px solid var(--dsw-alias-border-l1); border-radius:16px;
+  background:var(--dsw-alias-bg-base); overflow:hidden; }
+.dshh-settlement-image { display:block; width:auto; height:auto; max-width:100%; max-height:58vh;
+  object-fit:contain; border-radius:8px; box-shadow:0 16px 44px rgba(0,0,0,.28); }
+.dshh-settlement-settings { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.dshh-settlement-group { display:flex; flex-direction:column; gap:7px; }
+.dshh-settlement-label { color:var(--dsw-alias-label-secondary); font-size:11px; font-weight:650; }
+.dshh-settlement-seg { display:flex; flex-wrap:wrap; gap:6px; }
+.dshh-settlement-seg .dshh-btn { flex:1; min-width:70px; }
+.dshh-settlement-privacy { padding:10px 12px; border:1px solid var(--dsw-alias-border-l1);
+  border-radius:12px; background:var(--dsw-alias-bg-layer-2); }
+.dshh-settlement-switch { display:flex; gap:10px; align-items:center; justify-content:space-between;
+  padding:7px 0; }
+.dshh-settlement-switch + .dshh-settlement-switch { border-top:1px solid var(--dsw-alias-border-l1); }
+.dshh-settlement-switch-copy { min-width:0; padding-right:8px; }
+.dshh-settlement-switch-title { font-size:12px; font-weight:620; }
+.dshh-settlement-switch-desc { margin-top:2px; color:var(--dsw-alias-label-secondary);
+  font-size:10.5px; line-height:1.5; }
+.dshh-settlement-guide { padding:10px 12px; border-left:3px solid var(--dsw-alias-brand-primary);
+  background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary);
+  font-size:11px; line-height:1.65; border-radius:4px 10px 10px 4px; }
+.dshh-settlement-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.dshh-settlement-actions .dshh-btn { flex:1; min-width:92px; }
+.dshh-settlement-caption { max-height:150px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
+@media (max-width:650px) {
+  .dshh-settlement-layout { grid-template-columns:1fr; }
+  .dshh-settlement-image { max-height:52vh; }
+}
+
 /* observe rows never use pass/fail colours */
 .dshh-dot[data-status='observe'] { background:var(--dsw-alias-label-secondary); opacity:.7; }
 .dshh-trow-status[data-status='observe'] { color:var(--dsw-alias-label-secondary); }
@@ -1478,6 +1526,12 @@ window.__ModuleLoader__.load({
 .dshh-mealquick-num { display:flex; flex-direction:column; gap:1px; }
 .dshh-mealquick-num b { font-size:17px; font-weight:680; line-height:1.2; }
 .dshh-mealquick-num span { font-size:10.5px; color:var(--dsw-alias-label-secondary); }
+
+/* ---------- diet hint (one line under 今日饮食) ---------- */
+.dshh-diethint { margin-top:10px; border-top:1px solid var(--dsw-alias-border-l1);
+  padding-top:10px; font-size:11.5px; line-height:1.6; color:var(--dsw-alias-label-secondary); }
+.dshh-diethint-label { display:inline-block; margin-right:6px; font-weight:600;
+  color:var(--dsw-alias-brand-primary); }
 @media (max-width:640px) {
   .dshh-dietstats { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .dshh-dietday { grid-template-columns:64px minmax(0,1fr) 104px; gap:8px; }
@@ -2570,10 +2624,9 @@ window.__ModuleLoader__.load({
       return leanCopyText(text)
     }
 
-    function weeklyReviewText({ memberName, goal, accounts, totals }) {
+    function weeklyReviewText({ goal, accounts, totals }) {
       const season = seasonMeta(goal)
       const lines = ['薄肌账户 · 本周对账单']
-      if (memberName) lines.push(`成员：${memberName}`)
       if (season.label) lines.push(season.label)
       if (totals.start || totals.end) {
         lines.push(`近 7 天：${totals.start ?? '—'} 至 ${totals.end ?? '—'}`)
@@ -2650,9 +2703,8 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function seasonReviewText({ memberName, review }) {
+    function seasonReviewText({ review }) {
       const lines = [`薄肌账户 · ${review.ended ? '赛季结算' : '赛季预览'}`]
-      if (memberName) lines.push(`成员：${memberName}`)
       lines.push(`赛季：第 ${review.week}/${review.weeks} 周 · 已过 ${review.days} 天`)
       lines.push(`累计存入：${review.deposits} 笔（截至第 ${review.week} 周）`)
       for (const item of review.byAccount ?? []) {
@@ -3174,10 +3226,9 @@ window.__ModuleLoader__.load({
     }
 
     /** Weekly report in the metabolic dialect: accounts + lab status, no photos. */
-    function metabolicWeeklyText({ memberName, goal, accounts, weekly, labs }) {
+    function metabolicWeeklyText({ goal, accounts, weekly, labs }) {
       const season = metabolicSeasonMeta(goal)
       const lines = ['代谢对账簿 · 本周对账单']
-      if (memberName) lines.push(`成员：${memberName}`)
       if (season.label) lines.push(season.label)
       if (weekly.start || weekly.end) {
         lines.push(`近 7 天：${weekly.start ?? '—'} 至 ${weekly.end ?? '—'}`)
@@ -3801,6 +3852,7 @@ window.__ModuleLoader__.load({
           members,
           member,
           tab,
+          version: data?.version,
           tabs: tabsFor(goals),
           leanActive: Boolean(leanActiveGoalOf(goals)),
           metabolicActive: Boolean(metabolicActiveGoalOf(goals)),
@@ -3813,6 +3865,8 @@ window.__ModuleLoader__.load({
           },
           onAddMember: () => setModal({ kind: 'member', member: null }),
           onRecord: openEntry,
+          onShare: () => setModal({ kind: 'settlementShare', shareKind: 'daily' }),
+          hasSettlement: (goals ?? []).some((goal) => (goal?.accounts ?? []).length > 0),
           onGoal: () => {
             const activeOrAll = goals ?? []
             if (activeOrAll.length === 1) setModal({ kind: 'goal', existing: activeOrAll[0], code: null })
@@ -3841,11 +3895,12 @@ window.__ModuleLoader__.load({
             onDeposit: openDeposit,
             onOpenWeekly: openWeekly,
             onOpenMetabolicWeekly: openMetabolicWeekly,
+            onOpenCycleShare: () => setModal({ kind: 'settlementShare', shareKind: 'season', code: 'metabolic' }),
             onOpenSeason: openSeason,
             onStartSeason: startSeason,
             onStartMetabolicCycle: startMetabolicCycle,
             onOpenHandbook: openMetabolicHandbook,
-            onShareSeason: () => setModal({ kind: 'shareSeason' }),
+            onShareSeason: () => setModal({ kind: 'settlementShare', shareKind: 'season', code: 'lean_muscle' }),
             onOpenSquad: () => setModal({ kind: 'squad' }),
             onNewMeal: () => openMeal(null),
             onOpenDiet: openDiet,
@@ -3867,7 +3922,7 @@ window.__ModuleLoader__.load({
                     onOpenSeason: openSeason,
                     onStartSeason: startSeason,
                     onOpenHandbook: () => openHandbook('lean_muscle'),
-                    onShareSeason: () => setModal({ kind: 'shareSeason' }),
+                    onShareSeason: () => setModal({ kind: 'settlementShare', shareKind: 'season', code: 'lean_muscle' }),
                     onOpenSquad: () => setModal({ kind: 'squad' }),
                     onOpenDeposit: openDeposit,
                     onOpenWeekly: openWeekly,
@@ -3878,6 +3933,7 @@ window.__ModuleLoader__.load({
                     onOpenMetabolicWeekly: openMetabolicWeekly,
                     onOpenHandbook: openMetabolicHandbook,
                     onStartMetabolicCycle: startMetabolicCycle,
+                    onOpenShare: () => setModal({ kind: 'settlementShare', shareKind: 'season', code: 'metabolic' }),
                   }))
               : metabolicActiveGoalOf(goals)
                 ? h(MetabolicPane, {
@@ -3886,6 +3942,7 @@ window.__ModuleLoader__.load({
                     onOpenMetabolicWeekly: openMetabolicWeekly,
                     onOpenHandbook: openMetabolicHandbook,
                     onStartMetabolicCycle: startMetabolicCycle,
+                    onOpenShare: () => setModal({ kind: 'settlementShare', shareKind: 'season', code: 'metabolic' }),
                   })
                 : h(SeasonPane, {
                     member,
@@ -3897,7 +3954,7 @@ window.__ModuleLoader__.load({
                     onOpenSeason: openSeason,
                     onStartSeason: startSeason,
                     onOpenHandbook: () => openHandbook('lean_muscle'),
-                    onShareSeason: () => setModal({ kind: 'shareSeason' }),
+                    onShareSeason: () => setModal({ kind: 'settlementShare', shareKind: 'season', code: 'lean_muscle' }),
                     onOpenSquad: () => setModal({ kind: 'squad' }),
                     onOpenDeposit: openDeposit,
                     onOpenWeekly: openWeekly,
@@ -3943,6 +4000,7 @@ window.__ModuleLoader__.load({
           onNewGoal: () => setModal({ kind: 'goal', existing: null, code: null }),
           onToast: showToast,
           onNewMeal: () => setModal({ kind: 'meal' }),
+          onOpenSettlement: (shareKind, code) => setModal({ kind: 'settlementShare', shareKind, code }),
           onDeleteMember: deleteMember,
         }),
       )
@@ -3969,6 +4027,10 @@ window.__ModuleLoader__.load({
       const [menuOpen, setMenuOpen] = useState(false)
       const pills = members.length <= 4
       const tabs = Array.isArray(props.tabs) && props.tabs.length > 0 ? props.tabs : TABS
+      // The Host reports the version it actually loaded; never type it here.
+      const versionLabel = typeof props.version === 'string' && props.version !== ''
+        ? `${props.version} 预览`
+        : '预览'
 
       const menuItem = (label, onClick) => h('button', {
         key: label, type: 'button', role: 'menuitem', className: 'dshh-menu-item',
@@ -3984,7 +4046,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dshh-brand' },
             h('div', { className: 'dshh-brandline' },
               h('h1', { className: 'dshh-title' }, '健康管理'),
-              h('span', { className: 'dshh-preview-tag' }, '1.3 预览')),
+              h('span', { className: 'dshh-preview-tag' }, versionLabel)),
             h('div', { className: 'dshh-sub' },
               `${member.name} · ${member.relation} · ${member.sex} · `
               + `${memberHeightText(member)} · ${memberRiskText(member)}`),
@@ -3994,6 +4056,8 @@ window.__ModuleLoader__.load({
             { className: 'dshh-topactions' },
             h('button', { type: 'button', className: 'dshh-btn dshh-btn-primary',
               onClick: props.onRecord }, '＋ 记录'),
+            props.hasSettlement && h('button', { type: 'button', className: 'dshh-btn',
+              onClick: props.onShare }, '↗ 分享'),
             h('button', { type: 'button', className: 'dshh-btn',
               onClick: props.onGoal }, '目标'),
             h('button', { type: 'button', className: 'dshh-btn dshh-iconbtn',
@@ -4991,7 +5055,7 @@ window.__ModuleLoader__.load({
             onClick: onOpenSeason,
           }, season.ended ? '赛季结算' : '赛季结算预览'),
           h('button', { type: 'button', className: 'dshh-btn',
-            onClick: onShareSeason }, '分享赛季卡'),
+            onClick: onShareSeason }, '分享结算'),
           h('button', { type: 'button', className: 'dshh-btn',
             onClick: onOpenSquad }, '小队'),
           season.ended && !confirm && h('button', {
@@ -5075,7 +5139,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dshh-seasonprogress-label' }, `${progress}%`)),
           h('div', { className: 'dshh-seasonhero-actions' },
             h('button', { type: 'button', className: 'dshh-btn dshh-btn-primary',
-              onClick: onShareSeason }, '分享赛季卡'),
+              onClick: onShareSeason }, '分享结算'),
             h('button', { type: 'button', className: 'dshh-btn',
               onClick: onOpenSquad }, '小队'),
             h('button', { type: 'button', className: 'dshh-btn',
@@ -5344,7 +5408,7 @@ window.__ModuleLoader__.load({
     }
 
     /** Review cycle card: progress, checkpoints, visit summary, new cycle. */
-    function MetabolicCycleCard({ goal, onOpenVisitSummary, onOpenMetabolicWeekly, onStartMetabolicCycle }) {
+    function MetabolicCycleCard({ goal, onOpenVisitSummary, onOpenMetabolicWeekly, onStartMetabolicCycle, onOpenShare }) {
       const season = metabolicSeasonMeta(goal)
       const [confirm, setConfirm] = useState(false)
       const checkpointText = season.checkpoints
@@ -5387,6 +5451,8 @@ window.__ModuleLoader__.load({
           }, '生成就诊摘要'),
           h('button', { type: 'button', className: 'dshh-btn',
             onClick: onOpenMetabolicWeekly }, '查看周报'),
+          h('button', { type: 'button', className: 'dshh-btn',
+            onClick: onOpenShare }, '生成分享图'),
           season.ended && !confirm && h('button', {
             type: 'button', className: 'dshh-btn dshh-btn-primary',
             onClick: () => setConfirm(true),
@@ -5408,7 +5474,7 @@ window.__ModuleLoader__.load({
     /** 复查 Tab: cycle overview, account totals, behaviour stats, statement. */
     function MetabolicPane({
       goal, onOpenVisitSummary, onOpenMetabolicWeekly, onOpenHandbook,
-      onStartMetabolicCycle,
+      onStartMetabolicCycle, onOpenShare,
     }) {
       const [confirmStart, setConfirmStart] = useState(false)
       if (!goal) {
@@ -5472,6 +5538,8 @@ window.__ModuleLoader__.load({
               onClick: onOpenVisitSummary }, '生成就诊摘要'),
             h('button', { type: 'button', className: 'dshh-btn',
               onClick: onOpenMetabolicWeekly }, '查看周报'),
+            h('button', { type: 'button', className: 'dshh-btn',
+              onClick: onOpenShare }, '生成分享图'),
             h('button', { type: 'button', className: 'dshh-btn-ghost dshh-small',
               onClick: onOpenHandbook }, '代谢手册'),
             season.ended && !confirmStart && h('button', {
@@ -5673,6 +5741,7 @@ window.__ModuleLoader__.load({
       }, [goal, alias])
       const season = seasonMeta(goal)
       const review = seasonReviewModel(goal)
+      const weekly = leanWeeklyTotals(goal, leanAccounts(goal))
 
       function save() {
         const canvas = canvasRef.current
@@ -5697,7 +5766,7 @@ window.__ModuleLoader__.load({
         onToast?.(ok ? '分享文案已复制' : '复制失败，可手动选择文本')
       }
 
-      return h(ModalFrame, { title: '分享赛季卡', onClose },
+      return h(ModalFrame, { title: '分享结算', onClose },
         h('div', { className: 'dshh-preview-row' },
           h('span', { className: 'dshh-preview-tag' }, '本地生成'),
           h('span', { className: 'dshh-muted dshh-small' }, '不会上传，图片只保存在你点保存的位置')),
@@ -6514,18 +6583,458 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Convert the same local SVG shown in the preview into a PNG Blob. */
+    async function rasteriseSettlement(card) {
+      if (document.fonts?.ready) await document.fonts.ready
+      const source = URL.createObjectURL(new Blob([card.svg], { type: 'image/svg+xml;charset=utf-8' }))
+      try {
+        const image = new Image()
+        await new Promise((resolve, reject) => {
+          image.onload = resolve
+          image.onerror = () => reject(new Error('结算图片解码失败。'))
+          image.src = source
+        })
+        const canvas = document.createElement('canvas')
+        canvas.width = card.width
+        canvas.height = card.height
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('当前浏览器不支持 Canvas 图片导出。')
+        context.drawImage(image, 0, 0, card.width, card.height)
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+        if (!blob) throw new Error('PNG 编码失败，可改为下载 SVG。')
+        return blob
+      } finally {
+        URL.revokeObjectURL(source)
+      }
+    }
+
+    function SettlementSwitch({ checked, onChange, title, desc }) {
+      return h('div', { className: 'dshh-settlement-switch' },
+        h('div', { className: 'dshh-settlement-switch-copy' },
+          h('div', { className: 'dshh-settlement-switch-title' }, title),
+          h('div', { className: 'dshh-settlement-switch-desc' }, desc)),
+        h(FloatSwitch, { checked, onChange, label: title }))
+    }
+
+    /**
+     * Unified daily / weekly / season settlement preview and share flow.
+     * Every action is user-initiated. Web Share never implies that a Moments
+     * post or Douyin video was published; unsupported targets fall back to a
+     * local download plus explicit manual publishing steps.
+     */
+    function SettlementShareModal({ member, goals, initialKind, initialCode, onClose, onToast }) {
+      const usableGoals = (goals ?? []).filter((goal) => (goal?.accounts ?? []).length > 0)
+      const firstGoal = usableGoals.find((goal) => goal.code === initialCode)
+        ?? usableGoals.find((goal) => goal.status === 'active' && goal.code === 'lean_muscle')
+        ?? usableGoals.find((goal) => goal.status === 'active')
+        ?? usableGoals[0]
+      const [kind, setKind] = useState(['daily', 'weekly', 'season'].includes(initialKind) ? initialKind : 'daily')
+      const [goalCode, setGoalCode] = useState(firstGoal?.code ?? '')
+      const [destination, setDestination] = useState(initialKind === 'season' ? 'douyin' : 'wechat')
+      const [format, setFormat] = useState(initialKind === 'season' ? 'story' : 'classic')
+      const [showAlias, setShowAlias] = useState(false)
+      const [alias, setAlias] = useState(member?.relation === 'self' ? '我' : '家人')
+      const [showValues, setShowValues] = useState(true)
+      const [showIndicators, setShowIndicators] = useState(
+        initialKind === 'season' && firstGoal?.code === 'lean_muscle')
+      const [card, setCard] = useState(null)
+      const [png, setPng] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [directBusy, setDirectBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const [reload, setReload] = useState(0)
+      const [copying, setCopying] = useState(false)
+
+      useEffect(() => {
+        if (!member?.id || !goalCode) {
+          setError('还没有可生成结算图片的管理目标。')
+          return undefined
+        }
+        const controller = new AbortController()
+        const timer = window.setTimeout(async () => {
+          setBusy(true)
+          setError(null)
+          setCard(null)
+          setPng(null)
+          try {
+            const query = new URLSearchParams({
+              member: member.id,
+              kind,
+              code: goalCode,
+              format,
+              showAlias: String(showAlias),
+              showValues: String(showValues),
+              showIndicators: String(showIndicators),
+            })
+            if (showAlias) query.set('alias', alias)
+            const response = await fetch(`${API}/settlement?${query}`, {
+              credentials: 'same-origin', signal: controller.signal,
+            })
+            const result = await response.json()
+            if (!response.ok || !result.ok) throw new Error(result?.error ?? '结算图片生成失败。')
+            setCard({
+              ...result,
+              previewUrl: URL.createObjectURL(new Blob([result.svg], { type: 'image/svg+xml;charset=utf-8' })),
+            })
+          } catch (cause) {
+            if (cause?.name !== 'AbortError') setError(String(cause?.message ?? cause))
+          } finally {
+            if (!controller.signal.aborted) setBusy(false)
+          }
+        }, 160)
+        return () => { window.clearTimeout(timer); controller.abort() }
+      }, [member?.id, goalCode, kind, format, alias, showAlias, showValues, showIndicators, reload])
+
+      useEffect(() => {
+        if (!card?.previewUrl) return undefined
+        return () => URL.revokeObjectURL(card.previewUrl)
+      }, [card?.previewUrl])
+
+      useEffect(() => {
+        let live = true
+        setPng(null)
+        if (card?.svg) {
+          rasteriseSettlement(card)
+            .then((blob) => { if (live) setPng(blob) })
+            .catch((cause) => { if (live) setError(String(cause?.message ?? cause)) })
+        }
+        return () => { live = false }
+      }, [card])
+
+      if (usableGoals.length === 0) {
+        return h(ModalFrame, { title: '分享结算', onClose },
+          h('div', { className: 'dshh-empty' },
+            h('div', { className: 'dshh-empty-title' }, '还没有可结算的管理目标'),
+            h('div', { className: 'dshh-empty-desc' }, '管理目标只表示想管理什么，不代表诊断。')),
+          h('div', { className: 'dshh-modal-actions' },
+            h('button', { type: 'button', className: 'dshh-btn', onClick: onClose }, '关闭')))
+      }
+
+      const indicatorAvailable = kind === 'season' || (kind === 'weekly' && goalCode === 'metabolic')
+      const guide = destination === 'douyin'
+        ? '下载图片后，如图片在电脑上请先传到手机，再打开抖音 → ＋ → 相册 / 图文，选择图片并自行发布。9:16 适合竖屏；平台按钮是否遮挡请在真机预览中确认。'
+        : '下载图片后，如图片在电脑上请先传到手机，再打开微信 → 朋友圈 → 从相册选择，并由你确认发布。插件不会自动访问微信、写入手机相册或公开发布。'
+
+      function chooseKind(next) {
+        setKind(next)
+        if (next === 'season' && goalCode === 'lean_muscle') setShowIndicators(true)
+      }
+
+      function chooseGoal(next) {
+        setGoalCode(next)
+        if (kind === 'season' && next === 'lean_muscle') setShowIndicators(true)
+      }
+
+      function chooseDestination(next) {
+        setDestination(next)
+        setFormat(next === 'douyin' ? 'story' : 'classic')
+      }
+
+      async function ensurePng() {
+        if (png) return png
+        if (!card) throw new Error('请等待结算预览生成。')
+        const blob = await rasteriseSettlement(card)
+        setPng(blob)
+        return blob
+      }
+
+      function downloadBlob(blob, fileName) {
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = fileName
+        anchor.click()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+
+      async function downloadPng() {
+        if (!card) return
+        setError(null)
+        try {
+          const blob = await ensurePng()
+          downloadBlob(blob, card.fileName)
+          onToast?.(destination === 'douyin'
+            ? '图片已下载；请按面板指引在抖音中自行发布'
+            : '图片已下载；请按面板指引在微信朋友圈中自行发布')
+        } catch (cause) {
+          // SVG is a real, usable fallback rather than a false success message.
+          const blob = new Blob([card.svg], { type: 'image/svg+xml;charset=utf-8' })
+          downloadBlob(blob, card.fileName.replace(/\.png$/i, '.svg'))
+          onToast?.('PNG 导出不可用，已改为保存 SVG 矢量图片')
+        }
+      }
+
+      async function systemShare() {
+        if (!card) return
+        if (!png) {
+          onToast?.('PNG 仍在准备，请稍候或先保存图片')
+          return
+        }
+        setError(null)
+        try {
+          if (typeof File !== 'function' || typeof navigator.share !== 'function') {
+            downloadBlob(png, card.fileName)
+            onToast?.('当前环境不支持文件分享，已下载图片；请按指引在微信或抖音中发布')
+            return
+          }
+          const file = new File([png], card.fileName, { type: 'image/png' })
+          let canShareFile = false
+          try {
+            canShareFile = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })
+          } catch {
+            canShareFile = false
+          }
+          if (!canShareFile) {
+            downloadBlob(png, card.fileName)
+            onToast?.('当前环境不支持文件分享，已下载图片；请按指引在微信或抖音中发布')
+            return
+          }
+          await navigator.share({ files: [file], title: card.title, text: card.text })
+          onToast?.('已将图片交给系统分享；是否公开发布由你在目标 App 中确认')
+        } catch (cause) {
+          if (cause?.name === 'AbortError') onToast?.('已取消系统分享；图片仍保留在预览中')
+          else setError(`系统分享未完成：${String(cause?.message ?? cause)}`)
+        }
+      }
+
+      async function copyCaption() {
+        if (!card) return
+        setCopying(true)
+        const ok = await leanCopyText(card.text)
+        setCopying(false)
+        onToast?.(ok ? '分享文案已复制' : '复制失败，请稍后重试')
+      }
+
+      /**
+       * 直接分享：ask the Host for a link-preview payload built from the *same*
+       * filtered card the user is looking at, then open the share surface this
+       * environment really has — 公众号 JS-SDK inside WeChat (needs credentials),
+       * Web Share elsewhere, clipboard last. WeChat has no server API that posts
+       * to a friend, so a success here means "the share entry is ready", never
+       * "a message was delivered".
+       */
+      async function directShare() {
+        setDirectBusy(true)
+        setError(null)
+        try {
+          const body = await postAction('sharePrepare', {
+            member: member.id,
+            kind,
+            code: goalCode,
+            pageUrl: `${location.origin}${location.pathname}`,
+            format,
+            alias,
+            showAlias,
+            showValues,
+            showIndicators,
+          })
+          if (!body || body.ok === false) throw new Error(body?.error ?? '生成分享内容失败。')
+          const payload = body.payload
+          const text = `${payload.text}${payload.link ? `\n${payload.link}` : ''}`
+          const inWechat = /MicroMessenger/i.test(String(navigator?.userAgent ?? ''))
+          if (inWechat) {
+            const signed = await postAction('shareSignature', {
+              url: String(location.href).split('#')[0],
+            })
+            const wx = globalThis.wx
+            if (signed?.ok && signed.mode === 'live' && signed.signature && wx?.config) {
+              const ready = await new Promise((resolve) => {
+                let settled = false
+                const finish = (value) => {
+                  if (settled) return
+                  settled = true
+                  resolve(value)
+                }
+                try {
+                  wx.config({
+                    debug: false,
+                    appId: signed.appId,
+                    timestamp: signed.timestamp,
+                    nonceStr: signed.nonceStr,
+                    signature: signed.signature,
+                    jsApiList: signed.jsApiList,
+                  })
+                  wx.ready(() => {
+                    try {
+                      wx.updateAppMessageShareData({
+                        title: payload.title,
+                        desc: payload.description,
+                        link: payload.link ?? location.href,
+                        imgUrl: payload.imgUrl ?? '',
+                      })
+                      wx.updateTimelineShareData({
+                        title: payload.title,
+                        link: payload.link ?? location.href,
+                        imgUrl: payload.imgUrl ?? '',
+                      })
+                    } catch {
+                      finish(false)
+                      return
+                    }
+                    finish(true)
+                  })
+                  wx.error(() => finish(false))
+                } catch {
+                  finish(false)
+                }
+                window.setTimeout(() => finish(false), 3000)
+              })
+              if (ready) {
+                onToast?.('分享卡片已就绪：点右上角「···」→ 分享给朋友')
+                return
+              }
+            }
+            const copied = await leanCopyText(text)
+            onToast?.(copied
+              ? '微信签名未就绪，分享文案已复制；配置公众号凭据后可直接生成分享卡片'
+              : '微信签名未就绪，请先保存图片或复制文案')
+            return
+          }
+          if (typeof navigator?.share === 'function') {
+            try {
+              await navigator.share({
+                title: payload.title,
+                text: payload.text,
+                url: payload.link ?? undefined,
+              })
+              onToast?.('已唤起系统分享面板')
+              return
+            } catch (cause) {
+              if (cause?.name === 'AbortError') return
+            }
+          }
+          const copied = await leanCopyText(text)
+          onToast?.(copied ? '分享文案与链接已复制' : '复制失败，请先保存图片或复制文案')
+        } catch (cause) {
+          setError(`直接分享未完成：${String(cause?.message ?? cause)}`)
+        } finally {
+          setDirectBusy(false)
+        }
+      }
+
+      const kindName = kind === 'daily' ? '日报' : kind === 'weekly' ? '周报' : '赛季 / 周期'
+      return h(ModalFrame, { title: `分享${kindName}`, onClose, wide: true },
+        h('div', { className: 'dshh-muted dshh-small' },
+          `当前数据来自已选成员「${member?.name ?? '—'}」，只用于本次本地渲染。图片与文案默认不含真实姓名和敏感指标，导出前请检查预览。`),
+        h('div', { className: 'dshh-settlement-layout' },
+          h('div', { className: 'dshh-settlement-preview', 'aria-busy': busy ? 'true' : 'false' },
+            busy && h('div', { className: 'dshh-muted' }, '正在本地渲染结算图片…'),
+            !busy && card && h('img', {
+              className: 'dshh-settlement-image', src: card.previewUrl,
+              alt: `${card.title}图片预览`, width: card.width, height: card.height,
+            }),
+            !busy && !card && !error && h('div', { className: 'dshh-muted' }, '等待生成预览'),
+            !busy && error && !card && h('div', { className: 'dshh-error' }, error)),
+          h('div', { className: 'dshh-settlement-settings' },
+            h('div', { className: 'dshh-settlement-group' },
+              h('div', { className: 'dshh-settlement-label' }, '结算类型'),
+              h('div', { className: 'dshh-settlement-seg', role: 'group', 'aria-label': '结算类型' }, [
+                ['daily', '日报'], ['weekly', '周报'], ['season', goalCode === 'metabolic' ? '复查周期' : '赛季'],
+              ].map(([code, label]) => h('button', {
+                key: code, type: 'button',
+                className: `dshh-btn${kind === code ? ' dshh-btn-primary' : ''}`,
+                'aria-pressed': String(kind === code), onClick: () => chooseKind(code),
+              }, label)))),
+            usableGoals.length > 1 && h('div', { className: 'dshh-settlement-group' },
+              h('label', { className: 'dshh-settlement-label', htmlFor: 'dshh-share-goal' }, '管理目标'),
+              h('select', {
+                id: 'dshh-share-goal', className: 'dshh-select', value: goalCode,
+                onChange: (event) => chooseGoal(event.target.value),
+              }, usableGoals.map((goal) => h('option', { key: goal.code, value: goal.code }, goal.name)))),
+            h('div', { className: 'dshh-settlement-group' },
+              h('div', { className: 'dshh-settlement-label' }, '分享去向'),
+              h('div', { className: 'dshh-settlement-seg', role: 'group', 'aria-label': '分享去向' }, [
+                ['wechat', '朋友圈'], ['douyin', '抖音图片'],
+              ].map(([code, label]) => h('button', {
+                key: code, type: 'button',
+                className: `dshh-btn${destination === code ? ' dshh-btn-primary' : ''}`,
+                'aria-pressed': String(destination === code), onClick: () => chooseDestination(code),
+              }, label)))),
+            h('div', { className: 'dshh-settlement-group' },
+              h('div', { className: 'dshh-settlement-label' }, '图片画幅'),
+              h('div', { className: 'dshh-settlement-seg', role: 'group', 'aria-label': '图片画幅' }, [
+                ['classic', '3:4 · 1080×1440'], ['story', '9:16 · 1080×1920'],
+              ].map(([code, label]) => h('button', {
+                key: code, type: 'button',
+                className: `dshh-btn${format === code ? ' dshh-btn-primary' : ''}`,
+                'aria-pressed': String(format === code), onClick: () => setFormat(code),
+              }, label)))),
+            h('div', { className: 'dshh-settlement-privacy' },
+              h(SettlementSwitch, {
+                checked: showAlias, onChange: setShowAlias, title: '显示分享昵称',
+                desc: '默认关闭；不会使用成员真实姓名。',
+              }),
+              showAlias && h('input', {
+                className: 'dshh-input', value: alias, maxLength: 16,
+                placeholder: '例如：我 / 家人', 'aria-label': '分享昵称',
+                onChange: (event) => setAlias(event.target.value),
+              }),
+              kind === 'daily' && h(SettlementSwitch, {
+                checked: showValues, onChange: setShowValues, title: '显示今日行为数值',
+                desc: '关闭后只显示存入状态，不显示时长、克数等明细。',
+              }),
+              indicatorAvailable && h(SettlementSwitch, {
+                checked: showIndicators, onChange: setShowIndicators,
+                title: goalCode === 'lean_muscle' && kind === 'season' ? '显示核心数据对比' : '显示指标观察',
+                desc: goalCode === 'metabolic'
+                  ? '默认关闭；只显示记录值与样本信息，不作诊断。'
+                  : kind === 'season'
+                    ? '赛季结算默认展示体脂率、BMI 等基线与最新值；只观察，不计分、不承诺效果。'
+                    : '体成分只观察，不计分、不承诺效果。',
+              })),
+            h('div', { className: 'dshh-settlement-guide' }, guide),
+            h('div', { className: 'dshh-muted dshh-small' },
+              '「直接分享」由服务端生成分享链接与卡片文案：微信内配置公众号凭据后可变成分享卡片，'
+              + '其他环境走系统分享面板；不发朋友圈、不写相册，是否发送由你确认。'),
+            error && card && h('div', { className: 'dshh-note dshh-small' }, error),
+            h('div', { className: 'dshh-settlement-actions' },
+              h('button', {
+                type: 'button', className: 'dshh-btn dshh-btn-primary',
+                disabled: busy || !card || directBusy,
+                title: '调用服务生成分享链接，优先唤起微信分享卡片或系统分享面板',
+                onClick: directShare,
+              }, directBusy ? '分享中…' : '直接分享'),
+              h('button', {
+                type: 'button', className: 'dshh-btn',
+                disabled: busy || !card, onClick: downloadPng,
+              }, png ? '保存 PNG' : '保存图片'),
+              h('button', {
+                type: 'button', className: 'dshh-btn', disabled: busy,
+                title: png ? '需浏览器支持 Web Share 文件分享；不支持时自动下载图片' : 'PNG 正在准备，稍候再试',
+                onClick: systemShare,
+              }, png ? '系统分享' : '准备分享…'),
+              h('button', {
+                type: 'button', className: 'dshh-btn', disabled: busy || !card || copying,
+                onClick: copyCaption,
+              }, copying ? '复制中…' : '复制文案'),
+              h('button', {
+                type: 'button', className: 'dshh-btn', disabled: busy,
+                onClick: () => setReload((value) => value + 1),
+              }, '重新生成')),
+            card && h('div', { className: 'dshh-muted dshh-small' },
+              `${card.period} · ${card.width}×${card.height}${png ? ' · PNG 已就绪' : ' · 正在准备 PNG'}`),
+            card && h('details', null,
+              h('summary', { className: 'dshh-muted dshh-small', style: { cursor: 'pointer' } }, '查看分享文案'),
+              h('div', { className: 'dshh-copybox dshh-settlement-caption' }, card.text)))),
+        h('div', { className: 'dshh-modal-note' },
+          '仅为自行记录与描述性统计，不构成医疗诊断、治疗建议或用药指导；参考区间不代表个人目标值。请以医生的实际诊断和处方为准。'),
+        h('div', { className: 'dshh-modal-actions' },
+          h('button', { type: 'button', className: 'dshh-btn', onClick: onClose }, '关闭')),
+      )
+    }
+
     /**
      * Weekly reconciliation report with a copyable plain-text block.
      * Two dialects: lean-muscle (photos) and metabolic (labs, no photos).
      */
-    function WeeklyReviewModal({ member, goal, onClose, onToast }) {
+    function WeeklyReviewModal({ member, goal, onClose, onToast, onShare }) {
       const metabolic = goal?.code === 'metabolic'
       const accounts = metabolic ? metabolicAccounts(goal) : leanAccounts(goal)
       const totals = metabolic ? metabolicWeekly(goal) : leanWeeklyTotals(goal, accounts)
       const labs = metabolic ? metabolicLabs(goal) : null
       const text = metabolic
-        ? metabolicWeeklyText({ memberName: member?.name, goal, accounts, weekly: totals, labs })
-        : weeklyReviewText({ memberName: member?.name, goal, accounts, totals })
+        ? metabolicWeeklyText({ goal, accounts, weekly: totals, labs })
+        : weeklyReviewText({ goal, accounts, totals })
       const rate = totals.max > 0 ? totals.deposits / totals.max : null
 
       async function copy() {
@@ -6574,13 +7083,15 @@ window.__ModuleLoader__.load({
             : '以上只是记录统计；断更不惩罚，下周补上即可。参考区间非医学标准，不构成诊断、训练或营养处方。'),
         h('div', { className: 'dshh-modal-actions' },
           h('button', { type: 'button', className: 'dshh-btn dshh-btn-primary',
+            onClick: onShare }, '生成分享图片'),
+          h('button', { type: 'button', className: 'dshh-btn',
             onClick: copy }, '复制周报'),
           h('button', { type: 'button', className: 'dshh-btn', onClick: onClose }, '关闭')),
       )
     }
 
     /** Season review: deposits, behaviour, body baseline delta, photo pair. */
-    function SeasonReviewModal({ member, goal, photos, onClose, onToast }) {
+    function SeasonReviewModal({ member, goal, photos, onClose, onToast, onShare }) {
       const review = seasonReviewModel(goal)
       const season = seasonMeta(goal)
       const weekly = leanWeeklyTotals(goal, leanAccounts(goal))
@@ -6590,7 +7101,6 @@ window.__ModuleLoader__.load({
         Number(review.weeks) || 0, Number(season.weeks) || 0, 1)
       const pair = leanSeasonPhotos(season, photos)
       const text = seasonReviewText({
-        memberName: member?.name,
         review: { ...review, weeks: totalWeeks },
       })
 
@@ -6657,6 +7167,8 @@ window.__ModuleLoader__.load({
           `${review.note} ${LEAN_DISCLAIMER}`),
         h('div', { className: 'dshh-modal-actions' },
           h('button', { type: 'button', className: 'dshh-btn dshh-btn-primary',
+            onClick: onShare }, '生成分享图片'),
+          h('button', { type: 'button', className: 'dshh-btn',
             onClick: copy }, '复制战绩'),
           h('button', { type: 'button', className: 'dshh-btn', onClick: onClose }, '关闭')),
       )
@@ -6903,6 +7415,9 @@ window.__ModuleLoader__.load({
       const protein = typeof diet.protein === 'number' ? diet.protein : 0
       const count = typeof diet.count === 'number' ? diet.count : 0
       const has = count > 0 || kcal > 0
+      // One sentence only: meal logging is prompted first, then the group hint
+      // the photo estimate made possible. No scoreboard, no group checklist.
+      const hint = typeof diet.review?.hint?.text === 'string' ? diet.review.hint.text : ''
       return h('section', { className: 'dshh-card' },
         h('div', { className: 'dshh-cardhead' },
           h('div', null,
@@ -6924,6 +7439,9 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'dshh-mealquick-num' },
                   h('b', null, String(count)), h('span', null, '餐'))))
           : h('div', { className: 'dshh-muted', style: { fontSize: 12 } }, '今天还没记录'),
+        hint && h('div', { className: 'dshh-diethint' },
+          h('span', { className: 'dshh-diethint-label' }, '建议'),
+          h('span', null, hint)),
       )
     }
 
@@ -6950,6 +7468,9 @@ window.__ModuleLoader__.load({
       const [protein, setProtein] = useState('')
       const [items, setItems] = useState([])
       const [estimate, setEstimate] = useState(null)
+      // Food groups come from the photo estimate (shown in the confirmation
+      // block below), never from manual ticking.
+      const detectedGroups = Array.isArray(estimate?.groups) ? estimate.groups : []
       const [estimateError, setEstimateError] = useState(null)
       const [picking, setPicking] = useState(false)
       const [estimating, setEstimating] = useState(false)
@@ -7074,6 +7595,7 @@ window.__ModuleLoader__.load({
             protein: proteinValue,
             note,
             items: items.length > 0 ? items : undefined,
+            groups: detectedGroups.length > 0 ? detectedGroups : undefined,
             fileName: fileName || undefined,
           })
           if (!result?.ok) { setError(result?.error ?? '保存失败'); return }
@@ -7215,6 +7737,11 @@ window.__ModuleLoader__.load({
                   + (item?.portion ? ` · ${item.portion}` : '')
                   + (typeof item?.kcal === 'number' ? ` · ${item.kcal} kcal` : '')))),
             h('div', { className: 'dshh-muted dshh-small', style: { marginTop: 6 } },
+              detectedGroups.length > 0
+                ? `识别到食物组：${detectedGroups.map((code) => DIET_GROUP_LABELS[code] ?? code).join('、')}`
+                  + '（按膳食指南七组自动标注，随这次记录保存）'
+                : '这次没识别到食物组；保存后首页会给一句膳食指南提示。'),
+            h('div', { className: 'dshh-muted dshh-small', style: { marginTop: 6 } },
               '估算值需你确认后才会保存，可手动修改；受份量、用油与遮挡影响，误差较大。'),
             h('div', { className: 'dshh-muted dshh-small', style: { marginTop: 4 } },
               `本次由 ${estimate.modelName ?? estimate.model ?? '当前模型'} 估算`
@@ -7258,7 +7785,7 @@ window.__ModuleLoader__.load({
         onDeposit, onOpenWeekly, onOpenSeason,
         onNewMeal, onOpenDiet,
         onOpenAccount, onOpenLab, onOpenVisitSummary,
-        onOpenMetabolicWeekly, onStartMetabolicCycle, onOpenSeasonTab,
+        onOpenMetabolicWeekly, onStartMetabolicCycle, onOpenSeasonTab, onOpenCycleShare,
       } = props
       const [tone, setTone] = useState(() => readTone(member.id))
       const [toneSeen, setToneSeen] = useState(() => readToneSeen(member.id))
@@ -7361,6 +7888,7 @@ window.__ModuleLoader__.load({
                 onOpenVisitSummary,
                 onOpenMetabolicWeekly,
                 onStartMetabolicCycle,
+                onOpenShare: onOpenCycleShare,
               }),
               leanReady && h('section', { className: 'dshh-card dshh-met-crosslink' },
                 h('div', { className: 'dshh-muted dshh-small' },
@@ -8346,7 +8874,7 @@ window.__ModuleLoader__.load({
 
     // ------------------------------------------------------------- modals
 
-    function ModalHost({ modal, data, catalogs, busy, run, onClose, onOpenMember, onOpenGoal, onNewGoal, onNewMeal, onToast, onDeleteMember }) {
+    function ModalHost({ modal, data, catalogs, busy, run, onClose, onOpenMember, onOpenGoal, onNewGoal, onNewMeal, onToast, onDeleteMember, onOpenSettlement }) {
       const member = data?.member ?? null
 
       if (modal.kind === 'member') {
@@ -8440,6 +8968,15 @@ window.__ModuleLoader__.load({
           onClose, onToast,
         })
       }
+      if (modal.kind === 'settlementShare') {
+        return h(SettlementShareModal, {
+          member,
+          goals: data?.goals ?? [],
+          initialKind: modal.shareKind ?? 'daily',
+          initialCode: modal.code ?? null,
+          onClose, onToast,
+        })
+      }
       if (modal.kind === 'weeklyReview') {
         return h(WeeklyReviewModal, {
           member,
@@ -8447,6 +8984,7 @@ window.__ModuleLoader__.load({
             ? metabolicGoalOf(data?.goals)
             : leanGoalOf(data?.goals),
           onClose, onToast,
+          onShare: () => onOpenSettlement?.('weekly', modal.code === 'metabolic' ? 'metabolic' : 'lean_muscle'),
         })
       }
       if (modal.kind === 'seasonReview') {
@@ -8455,12 +8993,14 @@ window.__ModuleLoader__.load({
           goal: leanGoalOf(data?.goals),
           photos: data?.photos ?? [],
           onClose, onToast,
+          onShare: () => onOpenSettlement?.('season', 'lean_muscle'),
         })
       }
       if (modal.kind === 'shareSeason') {
-        return h(ShareSeasonModal, {
+        return h(SettlementShareModal, {
           member,
-          goal: leanGoalOf(data?.goals),
+          goals: data?.goals ?? [],
+          initialKind: 'season', initialCode: 'lean_muscle',
           onClose, onToast,
         })
       }
@@ -9262,6 +9802,10 @@ window.__ModuleLoader__.load({
                       `${modelSettings.model} · ${modelSettings.provider}（不在当前列表）`),
                   ),
                   h('div', { className: 'dshh-muted dshh-small', style: { marginTop: 4 } }, resolvedLabel),
+                  fixedKey && !routeKeys.has(fixedKey) && h('div', {
+                    className: 'dshh-warn',
+                    style: { marginTop: 4 },
+                  }, '当前指定的模型不在可用图片模型列表里，可能不支持图片输入；建议改回自动选择或换一个图片模型。'),
                   catalogError && h('div', { className: 'dshh-note dshh-small', style: { marginTop: 4 } }, catalogError),
                   h('div', { className: 'dshh-muted dshh-small', style: { marginTop: 4 } },
                     '接入新模型：DSH 设置 → 模型服务；只有声明图片输入的模型会出现在这里。')),

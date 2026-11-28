@@ -75,6 +75,9 @@ const CATALOGS = {
 const dir = await mkdtemp(join(tmpdir(), 'dsh-health-report-'))
 try {
   let nextReply = REPORT_REPLY
+  let nextStreamMode = 'text'
+  let nextStreamError = null
+  let lastStreamOptions = null
   const registeredRoutes = new Map()
   const disposers = []
   const services = {
@@ -88,9 +91,17 @@ try {
         if (!found) throw new Error('未注册的模型')
         return found
       },
-      stream() {
+      stream(options) {
+        lastStreamOptions = options
+        if (nextStreamError) throw new Error(nextStreamError)
         return (async function* streamReply() {
-          yield { type: 'text-delta', index: 0, text: nextReply }
+          if (nextStreamMode === 'reasoning') {
+            yield { type: 'reasoning-delta', index: 0, text: nextReply }
+          } else if (nextStreamMode === 'empty') {
+            // no text, no reasoning
+          } else {
+            yield { type: 'text-delta', index: 0, text: nextReply }
+          }
           yield { type: 'finish', reason: { kind: 'stop' } }
         })()
       },
@@ -215,6 +226,9 @@ try {
     && analyzed.body.analysis.model.model === 'v2'
     && analyzed.body.analysis.model.modelName === 'Vision Two'
     && analyzed.body.analysis.model.source === 'fixed', analyzed.body.analysis?.model)
+  check('the report call does not force a provider-rejected temperature',
+    lastStreamOptions && lastStreamOptions.temperature === undefined,
+    lastStreamOptions && { temperature: lastStreamOptions.temperature })
   check('the analysis keeps report indicators and their flags',
     analyzed.body.analysis?.indicators?.length === 2
     && analyzed.body.analysis.indicators[0].flag === 'high'
@@ -315,6 +329,29 @@ try {
     sanitized.body.ok === true
     && sanitized.body.analysis.generalInfo.length === 1
     && sanitized.body.analysis.generalInfo[0] === '规律作息。', sanitized.body.analysis?.generalInfo)
+
+  nextStreamMode = 'reasoning'
+  nextReply = REPORT_REPLY
+  const reasoningResult = await callAction('analyzeDocument', { member: '我', id: imageId })
+  check('a reasoning-only stream is parsed as a structured fallback',
+    reasoningResult.body.ok === true
+    && reasoningResult.body.analysis.indicators[0].meaning, reasoningResult.body)
+
+  nextStreamMode = 'empty'
+  const emptyResult = await callAction('analyzeDocument', { member: '我', id: imageId })
+  check('an empty stream reports the finish reason instead of a bare failure',
+    emptyResult.body.ok === false
+    && /没有返回解读文本/.test(emptyResult.body.error)
+    && /结束原因/.test(emptyResult.body.error), emptyResult.body)
+  nextStreamMode = 'text'
+
+  nextStreamError = '429: {"message":"Your account org-secret is suspended due to insufficient balance","type":"exceeded_current_quota_error"}'
+  const quotaResult = await callAction('analyzeDocument', { member: '我', id: imageId })
+  check('a quota/balance error becomes an actionable message without the account id',
+    quotaResult.body.ok === false
+    && /余额不足/.test(quotaResult.body.error)
+    && !/org-secret/.test(quotaResult.body.error), quotaResult.body)
+  nextStreamError = null
 
   nextReply = 'not json'
   const malformed = await callAction('analyzeDocument', { member: '我', id: imageId })

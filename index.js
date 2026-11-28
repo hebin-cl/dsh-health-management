@@ -6,6 +6,7 @@
  * HealthService so the tools and the Web panel cannot diverge.
  */
 
+import { readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -50,6 +51,28 @@ let heroArtMtime = 0
 const AVATAR_ART_PATH = join(PLUGIN_DIR, 'assets', 'avatar-muscle-king.webp')
 let avatarArtCache
 let avatarArtMtime = 0
+
+/**
+ * Version shown in the panel header.
+ *
+ * Read from this package's own manifest instead of being typed into the client:
+ * a hardcoded badge is exactly how the panel ended up advertising "1.3 预览"
+ * while running 1.5. A missing manifest yields null and the panel then shows the
+ * bare「预览」tag rather than a wrong number.
+ */
+const PLUGIN_VERSION = readPluginVersion()
+
+function readPluginVersion() {
+  try {
+    const manifestText = readFileSync(join(PLUGIN_DIR, 'package.json'), 'utf8')
+    const manifest = JSON.parse(manifestText)
+    return typeof manifest?.version === 'string' && manifest.version !== ''
+      ? manifest.version
+      : null
+  } catch {
+    return null
+  }
+}
 
 const text = (value) => [{ type: 'text', text: value }]
 
@@ -297,6 +320,26 @@ export function apply(ctx, config) {
         additionalProperties: false,
       },
       execute: (args) => service.listMeals(args.member, { from: args.from, to: args.to, limit: args.limit }),
+    })),
+  )
+
+  ctx.effect(() =>
+    ctx.tools.register(tool({
+      name: 'health_diet_review',
+      description:
+        '对某位成员某一天的饮食给出「一句话膳食提示」与结构化对账数据：早/午/晚餐缺哪一餐就先提示补录；'
+        + '否则按中国居民膳食指南（2022）七组看哪些组已出现（组别由餐食照片自动识别，用户不再手填），'
+        + '未识别到组时给一句公开参考提示（如蔬菜 300–500 g、奶 300–500 g）。'
+        + '只做记录覆盖与参考量展示：不打分、不设热量目标、不计算热量缺口、不生成食谱或补剂建议、不判断是否患病。',
+      parameters: {
+        type: 'object',
+        properties: {
+          member: { type: 'string', description: '成员称呼或 id；只有一个成员时可省略' },
+          date: { type: 'string', description: '日期，YYYY-MM-DD；省略为今天' },
+        },
+        additionalProperties: false,
+      },
+      execute: (args) => service.dietReview(args.member, { date: args.date }),
     })),
   )
 
@@ -774,10 +817,43 @@ export function apply(ctx, config) {
         const url = new URL(request.url, 'http://localhost')
         const member = url.searchParams.get('member') ?? undefined
         try {
-          return json(await service.overview(member))
+          // `version` lets the panel header show the version it is actually
+          // running instead of a number typed into client.js.
+          return json({ ...(await service.overview(member)), version: PLUGIN_VERSION })
         } catch (error) {
           return json({ ok: false, error: String(error?.message ?? error) }, 500)
         }
+      },
+    }),
+  )
+
+  // Read-only, privacy-filtered settlement artwork. SVG and its caption are
+  // produced on this machine; the browser can rasterise the SVG to PNG without
+  // sending measurements or identity data to a third-party rendering service.
+  ctx.effect(() =>
+    ctx.webServer.register({
+      kind: 'exact',
+      path: '/api/dsh-health/settlement',
+      resource: async (request) => {
+        const denied = refusal(request)
+        if (denied) return denied
+        await ready
+        const url = new URL(request.url, 'http://localhost')
+        const query = url.searchParams
+        const flag = (name, fallback) => {
+          if (!query.has(name)) return fallback
+          return query.get(name) === 'true'
+        }
+        const result = await service.settlementCard(query.get('member') ?? undefined, {
+          kind: query.get('kind') ?? 'daily',
+          code: query.get('code') || undefined,
+          format: query.get('format') ?? 'classic',
+          alias: query.get('alias') ?? '我',
+          showAlias: flag('showAlias', false),
+          showValues: flag('showValues', true),
+          showIndicators: flag('showIndicators', false),
+        })
+        return json(result, result.ok ? 200 : 400)
       },
     }),
   )
@@ -1161,6 +1237,16 @@ async function runAction(service, action, args, ctx, stores = {}) {
       return service.uploadPhoto(args.member, args)
     case 'removePhoto':
       return service.removePhoto(args.member, args.id)
+    // Sharing: the panel asks the Host for a redacted link-preview payload and,
+    // when 公众号 credentials exist, for a wx.config signature of this page.
+    case 'sharePrepare':
+      return service.sharePrepare(args.member, args)
+    case 'shareSignature':
+      return service.shareSignature(args.url)
+    case 'shareStatus':
+      return service.shareStatus()
+    case 'setShareConfig':
+      return service.setShareConfig(args)
     default:
       return { ok: false, error: `未知操作「${action}」。` }
   }
@@ -1179,22 +1265,26 @@ const ESTIMATE_TIMEOUT_MS = 30_000
 const ESTIMATE_MAX_IMAGE_BYTES = 12 * 1024 * 1024
 
 const MEAL_ESTIMATE_SYSTEM = [
-  '你是饮食记录助手，只负责根据照片估算这一餐的热量、蛋白质和主要食物条目。',
+  '你是饮食记录助手，只负责根据照片估算这一餐的热量、蛋白质、主要食物条目，以及按膳食指南七组标注这一餐包含哪些组。',
   '只输出一个 JSON 对象，不要 markdown 代码块，不要解释。',
   '不评价食物好坏，不提供饮食建议，不做热量缺口计算。',
 ].join('\n')
 
+/** The seven group codes a photo estimate may tag (labels live in lib/diet.js). */
+const MEAL_GROUP_CODES = ['grain', 'veg', 'fruit', 'animal', 'dairy', 'soy_nut', 'oil_salt']
+
 function mealEstimatePrompt(mealType, note) {
   const slot = MEAL_TYPES.find((item) => item.code === mealType)?.name ?? '未指定'
   return [
-    '请观察这张餐食照片，估算这一餐的热量与蛋白质，并列出主要食物条目。',
+    '请观察这张餐食照片，估算这一餐的热量与蛋白质，列出主要食物条目，并标注这一餐包含的膳食组。',
     `餐次：${slot}`,
     note ? `用户备注：${String(note).slice(0, 200)}` : '',
     '只输出一个 JSON 对象，格式如下：',
-    '{"items":[{"name":"米饭","portion":"一碗","kcal":230}],"kcal":620,"kcalLow":520,"kcalHigh":720,"protein":30,"confidence":"medium"}',
+    '{"items":[{"name":"米饭","portion":"一碗","kcal":230}],"kcal":620,"kcalLow":520,"kcalHigh":720,"protein":30,"groups":["grain","veg"],"confidence":"medium"}',
     '要求：kcal / kcalLow / kcalHigh 为整数（kcal），protein 为整数（g），items 最多 8 条；',
+    `groups 只能从这七个代码里选：${MEAL_GROUP_CODES.join('、')}，一张照片看不清就少选，不要猜；`,
     '必须满足 kcalLow <= kcal <= kcalHigh；不确定时 confidence 填 "low"。',
-    '只做估算，不评价食物，不给出任何饮食建议。',
+    '只做估算与组别标注，不评价食物，不给出任何饮食建议。',
   ].filter(Boolean).join('\n')
 }
 
@@ -1312,6 +1402,14 @@ function parseMealEstimate(text) {
   const confidence = typeof parsed.confidence === 'string' && parsed.confidence.trim() !== ''
     ? parsed.confidence.trim().slice(0, 20)
     : 'unknown'
+  // Model output is untrusted: keep only known group codes, de-duplicated. An
+  // unknown code is dropped rather than failing the whole estimate, and the
+  // panel shows the kept groups for the user to confirm before saving.
+  const groups = Array.isArray(parsed.groups)
+    ? [...new Set(parsed.groups
+      .map((code) => String(code ?? '').trim())
+      .filter((code) => MEAL_GROUP_CODES.includes(code)))]
+    : []
   return {
     ok: true,
     estimate: {
@@ -1320,6 +1418,7 @@ function parseMealEstimate(text) {
       kcalLow,
       kcalHigh,
       protein,
+      groups,
       confidence,
     },
   }
@@ -1395,7 +1494,6 @@ async function estimateMeal(ctx, service, { member, dataBase64, note, mealType }
         ],
       }],
       maxTokens: 800,
-      temperature: 0.2,
       signal,
     })
     for await (const chunk of stream) {
@@ -1442,7 +1540,7 @@ async function estimateMeal(ctx, service, { member, dataBase64, note, mealType }
 // outright, and the prompt forbids diagnosis, treatment and medication advice.
 // ---------------------------------------------------------------------------
 
-const REPORT_TIMEOUT_MS = 60_000
+const REPORT_TIMEOUT_MS = 180_000
 const REPORT_MAX_IMAGE_BYTES = 12 * 1024 * 1024
 const REPORT_MAX_TEXT_CHARS = 24_000
 const REPORT_MAX_INDICATORS = 30
@@ -1761,6 +1859,34 @@ async function analyzeReportDocument(ctx, service, { member, id } = {}, reportSt
     }
   }
 
+  // A fixed route can outlive its catalog entry (or be written by hand). Check
+  // the declared modality before sending an image; otherwise some providers
+  // answer with an empty stream and the panel only sees "no result".
+  let modelInfo
+  try {
+    modelInfo = await llm.resolveModelInfo(route.provider, route.model)
+  } catch {
+    modelInfo = undefined
+  }
+  if (file.kind === 'image') {
+    const declared = Array.isArray(modelInfo?.inputModalities) ? modelInfo.inputModalities : []
+    if (declared.length > 0 && !declared.includes('image')) {
+      return {
+        ok: false,
+        error: `当前解读模型「${route.modelName}」不支持图片输入，请在解读弹窗里改回自动选择，或换一个支持图片的模型。`,
+      }
+    }
+  }
+  // Extraction is an output-first task: a reasoning model's default "high"
+  // effort can consume the whole output budget and leave no JSON text.
+  const reasoningEffort = Array.isArray(modelInfo?.reasoning?.efforts)
+    && modelInfo.reasoning.efforts.some((effort) => effort?.id === 'off')
+    ? 'off'
+    : undefined
+  const maxTokens = Number.isFinite(modelInfo?.defaultMaxTokens) && modelInfo.defaultMaxTokens > 0
+    ? Math.min(4000, modelInfo.defaultMaxTokens)
+    : 4000
+
   let attachment
   if (file.kind === 'image') {
     try {
@@ -1776,10 +1902,14 @@ async function analyzeReportDocument(ctx, service, { member, id } = {}, reportSt
   }
 
   const prompt = reportPrompt(document)
-  const signal = typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(REPORT_TIMEOUT_MS)
-    : undefined
+  const controller = typeof AbortController === 'function' ? new AbortController() : null
+  let timedOut = false
+  const timer = controller
+    ? setTimeout(() => { timedOut = true; controller.abort() }, REPORT_TIMEOUT_MS)
+    : null
   let text = ''
+  let reasoningText = ''
+  let finishKind = 'unknown'
   try {
     const stream = llm.stream({
       provider: route.provider,
@@ -1794,25 +1924,70 @@ async function analyzeReportDocument(ctx, service, { member, id } = {}, reportSt
             ]
           : [{ type: 'text', text: `${prompt}\n\n报告文字内容：\n${file.text}` }],
       }],
-      maxTokens: 3000,
-      temperature: 0.1,
-      signal,
+      maxTokens,
+      ...(reasoningEffort ? { reasoningEffort } : {}),
+      signal: controller?.signal,
     })
     for await (const chunk of stream) {
       if (chunk?.type === 'text-delta') text += chunk.text ?? ''
+      else if (chunk?.type === 'reasoning-delta') reasoningText += chunk.text ?? ''
       else if (chunk?.type === 'finish') {
-        const kind = chunk.reason?.kind
-        if (kind === 'error' || kind === 'aborted') {
+        finishKind = chunk.reason?.kind ?? 'unknown'
+        if (finishKind === 'error' || finishKind === 'aborted') {
           throw new Error(chunk.reason?.failure?.message ?? '模型调用失败。')
         }
       }
     }
   } catch (error) {
     const name = error?.name
-    if (name === 'TimeoutError' || name === 'AbortError') {
-      return { ok: false, error: '解读超时，请重试或换一个模型。' }
+    const message = String(error?.message ?? error)
+    if (timedOut || name === 'TimeoutError' || name === 'AbortError' || /aborted|abort/i.test(message)) {
+      return {
+        ok: false,
+        error: `解读请求被中断（模型：${route.modelName ?? route.model}；`
+          + `${timedOut ? `等待超过 ${Math.round(REPORT_TIMEOUT_MS / 1000)} 秒` : message}）。`
+          + '请重试，或换一个更快的图片模型。',
+      }
     }
-    return { ok: false, error: `解读失败：${String(error?.message ?? error)}` }
+    if (/insufficient balance|exceeded_current_quota|quota|suspend/i.test(message)) {
+      return {
+        ok: false,
+        error: '所选模型服务的账号余额不足或配额已用尽（429）。请充值/检查套餐，'
+          + '或在解读弹窗里换一个可用模型；这不是报告内容的问题。',
+      }
+    }
+    if (/\b401\b|\b403\b|unauthori[sz]ed|forbidden/i.test(message)) {
+      return {
+        ok: false,
+        error: '所选模型服务的密钥或权限不可用（401/403）。请在 DSH 设置里检查该模型的 API Key，'
+          + '或换一个模型。',
+      }
+    }
+    if (/\b429\b|rate.?limit/i.test(message)) {
+      return {
+        ok: false,
+        error: '所选模型服务暂时限流（429）。请稍后重试，或换一个模型。',
+      }
+    }
+    return { ok: false, error: `解读失败：${message}` }
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+
+  // Some reasoning routes emit the JSON in reasoning-delta and leave text
+  // empty. Use it only as a structured fallback; raw reasoning never reaches
+  // the panel.
+  if (text.trim() === '' && reasoningText.trim() !== '') {
+    const fromReasoning = parseReportAnalysis(reasoningText)
+    if (fromReasoning.ok) text = reasoningText
+  }
+  if (text.trim() === '') {
+    return {
+      ok: false,
+      error: `模型「${route.modelName ?? route.model}」没有返回解读文本`
+        + `（结束原因：${finishKind}${reasoningText ? '；只返回了推理内容' : ''}）。`
+        + '请换一个支持图片的非推理模型，或在模型设置里关闭推理后重试。',
+    }
   }
 
   const parsed = parseReportAnalysis(text)

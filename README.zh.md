@@ -5,7 +5,7 @@
 [![DSH plugin](https://img.shields.io/badge/DSH-plugin-0B0D12?style=flat-square)](https://github.com/topics/dsh-plugin)
 [![license](https://img.shields.io/badge/license-MIT-D7FF3F?style=flat-square)](LICENSE)
 [![dsh](https://img.shields.io/badge/dsh-%3E%3D0.2.2--rc.1-0B0D12?style=flat-square)](package.json)
-[![release v1.4.1](https://img.shields.io/badge/release-v1.4.1-D7FF3F?style=flat-square)](https://github.com/hebin-cl/dsh-health-management/releases)
+[![release v1.5.0](https://img.shields.io/badge/release-v1.5.0-D7FF3F?style=flat-square)](https://github.com/hebin-cl/dsh-health-management/releases)
 [![npm](https://img.shields.io/npm/v/dsh-health-management?style=flat-square&color=D7FF3F)](https://www.npmjs.com/package/dsh-health-management)
 
 <p align="center"><img src="https://raw.githubusercontent.com/hebin-cl/dsh-health-management/main/assets/readme-cover.png" alt="健康管理插件封面" width="100%"></p>
@@ -30,6 +30,33 @@ dsh plugin --profile <your-profile> add https://github.com/hebin-cl/dsh-health-m
 薄肌账户概览：四个行为账户、本周对账单与体成分对账单。
 
 > 仅做记录与描述性统计；不提供诊断、治疗、用药、训练计划、食谱或补剂建议；参考区间为人群参考值，不等于个人目标值。
+
+## 1.6.3 更新
+
+- **品牌标记回到文字**：卡片右下角的 logo 贴片与面板顶栏的 logo 已回滚，结算卡恢复「杭州自衍智能科技有限公司」文字角标，顶栏只保留文字标题。卡片继续是纯自包含 SVG（不内嵌二进制），`/api/dsh-health/logo` 路由一并移除。
+
+## 1.6.1 更新
+
+- **只加一句话建议**：今日饮食卡片保留原有的热量 / 蛋白 / 餐数，只多一行——早/午/晚餐缺哪一餐就先提示补录；三餐齐全就给一句基于膳食指南的提示。没有分数、没有清单。
+- **分组由拍照识别，不用你填**：餐食照片估算会同时标注这一餐包含《中国居民膳食指南（2022）》的哪几组；标注显示在你本来就确认的估算区块里，点保存才随记录写入。手填分组已移除。
+- **什么都没识别到也给建议**：没拍照、或识别不到组时，那一行就是一句公开参考提示（如蔬菜 300–500 g、奶 300–500 g），依然不含食谱、补剂或热量目标。
+- **面板与工具同一实现**：`health_diet_review` 返回同一句话与结构化覆盖计数，逻辑只在 `lib/diet.js` 一处。
+
+## 1.5.1 更新
+
+- **直接分享（服务端生成分享链接）**：结算面板新增「直接分享」。点击后由 Host 用**同一张已按隐私选项过滤的卡片**生成分享链接与卡片文案，再按当前环境选择真正的分享面：微信内由 Host 完成 `wx.config` 签名后走公众号 JS-SDK 分享卡片；其他环境走 `navigator.share`；都没有时才复制文案。不发朋友圈、不写相册，也不声称「已发送给好友」——微信没有服务端代替用户发消息的接口。
+- **凭据缺失时诚实降级**：没有公众号凭据时为 `sandbox` 模式，绝不产出签名，面板会明说并降级。凭据来自 `DSH_HEALTH_WECHAT_APPID` / `DSH_HEALTH_WECHAT_SECRET`（或本机 `wechat-share.json`），AppSecret 不会回传浏览器，`access_token` / `jsapi_ticket` 缓存到过期。
+- **保留原有导出**：下载 PNG、SVG 降级、复制文案与系统**文件**分享全部保留；直接分享只是新增链接卡片路径。
+
+## 1.5.0 更新
+
+- **日报 / 周报 / 赛季结算图片**：复用现有四账户、近 7 天对账与 12 周赛季 / 复查周期数据，本地生成统一深色荧光绿风格的 SVG，并在浏览器内导出 PNG。每张图片右下角带低对比度「杭州自衍智能科技有限公司」角标。
+
+- **核心体成分趋势**：薄肌赛季结算默认展示体脂率、BMI、体重、骨骼肌量与腰围的基线和最新值，并用独立的小型趋势线显示周期内变化；橙色为基线、绿色为最新，只观察、不计分，可关闭。
+- **两套竖版母版**：3:4（1080×1440）与 9:16（1080×1920）分别排版；未结束赛季只显示预览 / 记录回顾，不声称已经完结。
+- **隐私默认最少**：真实姓名永不进入图片或文案；昵称、今日行为数值和敏感指标分别控制。薄肌赛季结算默认展示体脂率、BMI 等基线与最新值，便于说明周期变化，也可在预览前关闭；图片与复制文案使用同一组选项。
+- **分享能力**：支持预览、重新生成、下载 PNG、SVG 降级、复制文案、浏览器支持时的系统文件分享，以及由 Host 生成分享链接的「直接分享」。微信 / 抖音的朋友圈与发布仍为保存后由用户手动确认，不自动发布，也不把下载当作写入手机相册。
+- **分享入口**：顶部「分享」、周报弹窗「生成分享图片」与原有赛季分享入口均进入同一面板。
 
 ## 1.4.1 更新
 
@@ -77,6 +104,7 @@ dsh plugin --profile <your-profile> add https://github.com/hebin-cl/dsh-health-m
 - **饮食**：早餐/午餐/晚餐/加餐记录，可附照片与模型估算的 kcal/蛋白质；确认前不落库。
 - **健康浮标「小肌霸」**：可拖动，名称/形象/大小/位置/提醒间隔/免打扰/通知均可在设置中调整。
 - **健康档案**：病历、处方、检验报告、影像等；疾病标签与管理目标语义分离。
+- **结算分享**：日报 / 周报 / 赛季或复查周期支持 3:4 与 9:16 竖版图片预览、PNG 下载、SVG 降级、文案复制和可用的系统文件分享；真实姓名与敏感指标默认不进入图片。
 - **Agent 工具**：`health_record`、`health_query`、`health_stats`、`health_goal_*`、`health_goal_review`、`health_goal_start_season`、`health_condition_*`、`health_document_*`、`health_member_*`、`health_metrics`、`health_diagnose`。
 - **深色仪表盘**：hero 与下方内容统一为石墨/荧光绿视觉；代谢视图保持克制。
 

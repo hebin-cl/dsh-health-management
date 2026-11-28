@@ -1,0 +1,293 @@
+{
+  "generatedAt": "2026-11-26",
+  "cards": [
+    {
+      "file": "lean-daily-3x4.svg",
+      "kind": "daily",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1440,
+      "title": "薄肌账户 · 健康日报",
+      "period": "2026-11-26 · 今日",
+      "empty": false,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "lean-daily-9x16.svg",
+      "kind": "daily",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1920,
+      "title": "薄肌账户 · 健康日报",
+      "period": "2026-11-26 · 今日",
+      "empty": false,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "lean-weekly-3x4.svg",
+      "kind": "weekly",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1440,
+      "title": "薄肌账户 · 健康周报",
+      "period": "2026-11-20 — 2026-11-26",
+      "empty": false,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "lean-weekly-9x16.svg",
+      "kind": "weekly",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1920,
+      "title": "薄肌账户 · 健康周报",
+      "period": "2026-11-20 — 2026-11-26",
+      "empty": false,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "lean-season-3x4.svg",
+      "kind": "season",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1440,
+      "title": "薄肌账户 · 赛季结算预览",
+      "period": "第 2 赛季 · 第 5 周 / 12 周 · 2026-10-27 起",
+      "empty": false,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "lean-season-9x16.svg",
+      "kind": "season",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1920,
+      "title": "薄肌账户 · 赛季结算预览",
+      "period": "第 2 赛季 · 第 5 周 / 12 周 · 2026-10-27 起",
+      "empty": false,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-daily-3x4.svg",
+      "kind": "daily",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1440,
+      "title": "代谢对账簿 · 健康日报",
+      "period": "2026-11-26 · 今日",
+      "empty": false,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-daily-9x16.svg",
+      "kind": "daily",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1920,
+      "title": "代谢对账簿 · 健康日报",
+      "period": "2026-11-26 · 今日",
+      "empty": false,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-weekly-3x4.svg",
+      "kind": "weekly",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1440,
+      "title": "代谢对账簿 · 健康周报",
+      "period": "2026-11-20 — 2026-11-26",
+      "empty": false,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-weekly-9x16.svg",
+      "kind": "weekly",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1920,
+      "title": "代谢对账簿 · 健康周报",
+      "period": "2026-11-20 — 2026-11-26",
+      "empty": false,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-season-3x4.svg",
+      "kind": "season",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1440,
+      "title": "代谢对账簿 · 复查周期记录",
+      "period": "第 1 个复查周期 · 第 4 周 / 12 周 · 2026-10-30 起",
+      "empty": false,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-season-9x16.svg",
+      "kind": "season",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1920,
+      "title": "代谢对账簿 · 复查周期记录",
+      "period": "第 1 个复查周期 · 第 4 周 / 12 周 · 2026-10-30 起",
+      "empty": false,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "lean-season-indicators-9x16.svg",
+      "kind": "season",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1920,
+      "title": "薄肌账户 · 赛季结算预览",
+      "period": "第 2 赛季 · 第 5 周 / 12 周 · 2026-10-27 起",
+      "empty": false,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": true
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-weekly-indicators-3x4.svg",
+      "kind": "weekly",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1440,
+      "title": "代谢对账簿 · 健康周报",
+      "period": "2026-11-20 — 2026-11-26",
+      "empty": false,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": true
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "lean-season-empty-3x4.svg",
+      "kind": "season",
+      "goalCode": "lean_muscle",
+      "width": 1080,
+      "height": 1440,
+      "title": "薄肌账户 · 赛季结算预览",
+      "period": "尚无赛季",
+      "empty": true,
+      "options": {
+        "format": "classic",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    },
+    {
+      "file": "metabolic-cycle-empty-9x16.svg",
+      "kind": "season",
+      "goalCode": "metabolic",
+      "width": 1080,
+      "height": 1920,
+      "title": "代谢对账簿 · 复查周期记录",
+      "period": "尚无复查周期",
+      "empty": true,
+      "options": {
+        "format": "story",
+        "showAlias": false,
+        "showValues": true,
+        "showIndicators": false
+      },
+      "synthetic": true,
+      "note": "Synthetic layout preview rendered by lib/share-cards.js; browser PNG export is verified separately."
+    }
+  ]
+}
