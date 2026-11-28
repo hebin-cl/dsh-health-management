@@ -28,8 +28,8 @@
         "zh": "健康管理"
       },
       "description": {
-        "en": "Family health records and management goals: metabolic monitoring plus a 12-week lean-muscle account, member-aware key metrics and goal-aware reminders in a draggable floating buddy. Records only; no diagnosis or medication advice.",
-        "zh": "家庭健康记录与管理目标：代谢指标监测、12 周薄肌账户、可拖动健康浮标的成员重点指标与按目标提醒。仅做记录，不提供诊断或用药建议。"
+        "en": "Family health records and management goals for DeepSeek Harness: metabolic monitoring and a 12-week lean-muscle account, meal photos that tag the 2022 Chinese dietary guideline groups, local daily/weekly/season settlement cards with privacy controls, a copyable visit summary, and Little Muscle King. Records and descriptive statistics only; no diagnosis, treatment, training or medication advice.",
+        "zh": "DeepSeek Harness 的家庭健康记录与管理目标：代谢监测与 12 周薄肌账户、按《中国居民膳食指南（2022）》分组标注的饮食照片、带隐私开关的日报/周报/赛季结算卡与可复制就诊摘要，以及健康浮标「小肌霸」。仅做记录与描述性统计，不提供诊断、治疗、训练或用药建议。"
       },
       "icon": "https://raw.githubusercontent.com/hebin-cl/dsh-health-management/main/assets/icon-180.png",
       "author": "hebin-cl",
@@ -61,12 +61,12 @@
       },
       "versions": [
         {
-          "version": "1.4.1",
-          "publishTimestamp": 1794988835,
+          "version": "1.6.3",
+          "publishTimestamp": 1795866960,
           "source": {
             "type": "git",
             "url": "https://github.com/hebin-cl/dsh-health-management",
-            "commit": "9ce24b7c9214484c59726f202cab4ec9d9d6ca14"
+            "commit": "893f2fde0a626d98fa5f76ef47deef0567180b48"
           },
           "engines": {
             "dsh": ">=0.2.2-rc.1 <0.3.0"
