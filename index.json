@@ -61,12 +61,12 @@
       },
       "versions": [
         {
-          "version": "1.7.0",
-          "publishTimestamp": 1796129580,
+          "version": "1.7.2",
+          "publishTimestamp": 1796130352,
           "source": {
             "type": "git",
             "url": "https://github.com/hebin-cl/dsh-health-management",
-            "commit": "94b42a73b0fea4c858c12ba198b466eee70c7eb9"
+            "commit": "ce920138c965c251ad62f2d78843f5e7cb8f8e7f"
           },
           "engines": {
             "dsh": ">=0.2.2-rc.1 <0.3.0"
