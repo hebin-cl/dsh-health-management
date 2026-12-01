@@ -1,3 +1,8 @@
 - insert:
     - id: dsh-health
       name: 'dsh-health-management'
+      config:
+        # 手机配对：面板「⋯ → 配对手机」会用它生成二维码。
+        # 填手机可访问的公网地址（例如 https://dsh.example.com）。
+        # 同时需要 remoteToken（≥32 位），二维码里的令牌就是它。
+        pairUrl: ''

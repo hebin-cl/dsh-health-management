@@ -780,6 +780,16 @@ window.__ModuleLoader__.load({
 .dshh-modal-note { margin-top:12px; font-size:11.5px; color:var(--dsw-alias-label-secondary);
   line-height:1.65; }
 
+/* 配对手机 */
+.dshh-pair { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.dshh-pair-svg { width:220px; height:220px; padding:10px; box-sizing:border-box;
+  background:#fff; border-radius:12px; }
+.dshh-pair-svg svg { display:block; width:100%; height:100%; }
+.dshh-pair-url { font-size:12px; font-family:Consolas,monospace; text-align:center;
+  color:var(--dsw-alias-label-secondary); word-break:break-all; }
+.dshh-pair-steps { align-self:stretch; margin:4px 0 0; padding-left:18px;
+  font-size:12px; line-height:1.8; color:var(--dsw-alias-label-secondary); }
+
 /* goal picker (GoalModal) */
 .dshh-goalpick { display:flex; flex-direction:column; gap:8px; }
 .dshh-goalpick-card { cursor:pointer; text-align:left; font:inherit; color:var(--dsw-alias-label-primary);
@@ -3878,6 +3888,7 @@ window.__ModuleLoader__.load({
           onHandbook: () => openHandbook('lean_muscle'),
           onMetabolicHandbook: openMetabolicHandbook,
           onAbout: () => setModal({ kind: 'disclaimer' }),
+          onPair: () => setModal({ kind: 'pair' }),
         }),
         h(
           'div',
@@ -4070,6 +4081,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dshh-menu', role: 'menu' },
                 menuItem('编辑资料', props.onEditProfile),
                 menuItem('管理成员', props.onManageMembers),
+                props.onPair && menuItem('配对手机', props.onPair),
                 props.metabolicActive && props.onMetabolicHandbook
                   && menuItem('代谢手册', props.onMetabolicHandbook),
                 (!props.metabolicActive || props.leanActive) && props.onHandbook
@@ -8874,9 +8886,59 @@ window.__ModuleLoader__.load({
 
     // ------------------------------------------------------------- modals
 
+    function PairModal({ onClose }) {
+      const [state, setState] = useState({ loading: true })
+      const [copied, setCopied] = useState(false)
+
+      useEffect(() => {
+        let alive = true
+        getJSON(`${API}/pair`)
+          .then((res) => { if (alive) setState({ loading: false, res }) })
+          .catch((error) => {
+            if (alive) setState({ loading: false, res: { ok: false, error: String(error?.message ?? error) } })
+          })
+        return () => { alive = false }
+      }, [])
+
+      const res = state.res || {}
+
+      return h(ModalFrame, { title: '配对手机', onClose },
+        state.loading && h('div', { className: 'dshh-empty' }, '正在生成二维码…'),
+        !state.loading && !res.ok && h('div', { className: 'dshh-modal-note' },
+          res.error || '生成失败'),
+        !state.loading && res.ok && h('div', { className: 'dshh-pair' },
+          h('div', {
+            className: 'dshh-pair-svg',
+            // 二维码由 Host 生成，内容含令牌，只在本机面板显示
+            dangerouslySetInnerHTML: { __html: res.svg },
+          }),
+          h('div', { className: 'dshh-pair-url' }, res.url),
+          h('ol', { className: 'dshh-pair-steps' },
+            h('li', null, '手机打开小程序 → 我的'),
+            h('li', null, '点「扫码连接」扫这个二维码'),
+            h('li', null, '自动连上，不用输入任何内容')),
+          h('button', {
+            type: 'button',
+            className: 'dshh-btn', style: { marginTop: '10px' },
+            onClick: async () => {
+              try {
+                await navigator.clipboard.writeText(res.url)
+                setCopied(true)
+              } catch { /* ignore */ }
+            },
+          }, copied ? '服务器地址已复制' : '复制服务器地址'),
+          h('div', { className: 'dshh-modal-note' },
+            '二维码里含访问令牌，等同于钥匙：不要截图外传。令牌轮换后需要重新生成。'),
+        ),
+      )
+    }
+
     function ModalHost({ modal, data, catalogs, busy, run, onClose, onOpenMember, onOpenGoal, onNewGoal, onNewMeal, onToast, onDeleteMember, onOpenSettlement }) {
       const member = data?.member ?? null
 
+      if (modal.kind === 'pair') {
+        return h(PairModal, { onClose })
+      }
       if (modal.kind === 'member') {
         return h(MemberModal, { member: modal.member, catalogs, busy, run, onClose, onDeleteMember })
       }

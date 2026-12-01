@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { timingSafeEqual } from 'node:crypto'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -37,6 +38,7 @@ import {
   updateEstimateSettings,
   resolveEstimateRoute,
 } from './lib/estimate.js'
+import qrcode from './lib/qr.js'
 
 export const name = 'dsh-health-management'
 export const inject = ['tools', 'systemPrompt', 'webServer', 'workingDirectory']
@@ -84,6 +86,17 @@ export function apply(ctx, config) {
   const baseDir = config?.dataDir
     ? config.dataDir
     : join(ctx.workingDirectory?.defaultDirectory ?? process.cwd(), '.dsh-health')
+
+  // A paired phone client (mini program behind a reverse tunnel) authenticates
+  // with this profile-level token instead of the browser cookie. Fewer than 32
+  // characters disables the path entirely, so an accidental `remoteToken: ''`
+  // can never open the panel to a network.
+  const remoteToken = typeof config?.remoteToken === 'string' ? config.remoteToken.trim() : ''
+  const remoteTokenEnabled = remoteToken.length >= 32
+
+  // 手机配对的公网地址（例如 https://dsh.emerevo.com）。
+  // 面板会用 该地址 + remoteToken 生成一个二维码，手机扫码即可连接。
+  const pairUrl = typeof config?.pairUrl === 'string' ? config.pairUrl.trim().replace(/\/+$/, '') : ''
 
   const service = new HealthService(baseDir)
   // Local preview of the invite-only squad service. Same API shape as the
@@ -761,8 +774,27 @@ export function apply(ctx, config) {
   // for the verdict it would give its own API (#603) and answer with it. A
   // host that predates that service keeps the routes exactly as they were.
 
+  /**
+   * A paired phone client authenticates with the profile's `remoteToken`
+   * instead of the browser cookie: a reverse tunnel terminates at its own Host
+   * and cannot carry the Host-only signed cookie. The token is checked before
+   * the Host fence because the fence rejects a tunnel Host outright.
+   * Absent or short tokens keep every route exactly as it was.
+   */
+  function remoteTokenMatches(request) {
+    if (!remoteTokenEnabled) return false
+    const raw = headerValue(request, 'x-companion-token')
+    if (typeof raw !== 'string' || raw.length !== remoteToken.length) return false
+    try {
+      return timingSafeEqual(Buffer.from(raw, 'utf8'), Buffer.from(remoteToken, 'utf8'))
+    } catch {
+      return false
+    }
+  }
+
   /** @returns {number|undefined} the host's rejection status for this request. */
   function admissionStatus(request) {
+    if (remoteTokenMatches(request)) return undefined
     const connection = typeof ctx.get === 'function' ? ctx.get('connection') : undefined
     const gate = connection?.requestRejection
     if (typeof gate !== 'function') return undefined
@@ -805,6 +837,39 @@ export function apply(ctx, config) {
   // Host serves its data over same-origin routes that call the same
   // HealthService the tools use. Read uses GET; mutations use POST so a stray
   // GET or prefetch can never change data. All state is local to this machine.
+
+  // 手机配对：返回一张二维码（SVG），内容含公网地址与令牌。
+  // 只在本机面板里显示，画面不过网；令牌与 remoteToken 相同。
+  ctx.effect(() =>
+    ctx.webServer.register({
+      kind: 'exact',
+      path: '/api/dsh-health/pair',
+      resource: async (request) => {
+        const denied = refusal(request)
+        if (denied) return denied
+        if (!pairUrl || !remoteTokenEnabled) {
+          return json({
+            ok: false,
+            error: `未配置配对信息：请在 profile 里给 dsh-health 设置 pairUrl（当前 ${pairUrl ? '已填' : '空'}）与至少 32 位的 remoteToken。`,
+          }, 400)
+        }
+        try {
+          const payload = `dshpair://v1?u=${encodeURIComponent(pairUrl)}&t=${remoteToken}`
+          const qr = qrcode(0, 'M')
+          qr.addData(payload)
+          qr.make()
+          return json({
+            ok: true,
+            url: pairUrl,
+            svg: qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }),
+            modules: qr.getModuleCount(),
+          })
+        } catch (error) {
+          return json({ ok: false, error: String(error?.message ?? error) }, 500)
+        }
+      },
+    }),
+  )
 
   ctx.effect(() =>
     ctx.webServer.register({
@@ -2069,6 +2134,18 @@ function json(value, status = 200) {
 function writeJson(res, status, value) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
   res.end(JSON.stringify(value))
+}
+
+/**
+ * Read one request header from either a Fetch `Request` (named routes that use
+ * `resource`) or a Node `IncomingMessage` (named routes that use `handler`).
+ */
+function headerValue(request, name) {
+  const headers = request?.headers
+  if (!headers) return undefined
+  if (typeof headers.get === 'function') return headers.get(name) ?? undefined
+  const value = headers[name]
+  return Array.isArray(value) ? value[0] : value
 }
 
 /** Read a Node IncomingMessage body as UTF-8 text. */

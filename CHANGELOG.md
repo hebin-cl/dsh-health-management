@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 - 2026-12-01
+
+- **手机配对二维码** - 面板右上角「⋯ → 配对手机」直接生成二维码：Host 侧用内置 `lib/qr.js` 渲染 SVG，不引入新依赖。手机小程序「我的 → 扫码连接」扫一下即可，无需手填服务器地址与令牌。
+- **二维码不出本机** - 内容由 `pairUrl` + `remoteToken` 在 Host 进程内生成，只通过本地面板显示，不经过任何网络请求。
+- **新增配置项** - `pairUrl`（手机可访问的公网地址）。未配置时入口给出明确提示，而不是空白面板。
+- **安全提示** - 二维码等同令牌，面板内显式标注「不要截图外传」；令牌轮换后旧码立即失效。
 ## 1.6.3 — 2026-11-27
 
 - **Reverted the logo placement** — the logo plate on the settlement cards and the logo in the panel header looked wrong, so both are rolled back: cards keep the low-contrast「杭州自衍智能科技有限公司」corner wordmark, the panel header is text-only again, and the `/api/dsh-health/logo` route plus the generated logo assets were removed.
