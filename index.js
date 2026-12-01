@@ -94,7 +94,7 @@ export function apply(ctx, config) {
   const remoteToken = typeof config?.remoteToken === 'string' ? config.remoteToken.trim() : ''
   const remoteTokenEnabled = remoteToken.length >= 32
 
-  // 手机配对的公网地址（例如 https://dsh.emerevo.com）。
+  // 手机配对的公网地址（例如 https://dsh.example.com）。
   // 面板会用 该地址 + remoteToken 生成一个二维码，手机扫码即可连接。
   const pairUrl = typeof config?.pairUrl === 'string' ? config.pairUrl.trim().replace(/\/+$/, '') : ''
 
