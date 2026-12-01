@@ -31,3 +31,14 @@ Reference ranges and target values shown by the plugin are population
 references or public fitness/nutrition consensus values. They are not medical
 standards, personal targets, or prescriptions. The plugin does not ship any
 third-party medical dataset.
+
+## \lib/qr.js\ — qrcode-generator
+
+Vendored copy of **qrcode-generator** by Kazuhiko Arase, MIT licensed.
+
+- Source: https://github.com/kazuhikoarase/qrcode-generator (v2.0.4, \dist/qrcode.js\)
+- Changes: the UMD wrapper is stripped and replaced with \export default qrcode\
+  so it can be imported as an ES module; the encoding logic is otherwise unmodified.
+- Used for: rendering the phone-pairing QR code on the Host side
+  (\GET /api/dsh-health/pair\). "QR Code" is a registered trademark of
+  DENSO WAVE INCORPORATED.
